@@ -1,0 +1,128 @@
+package com.rohit.blog.controller;
+
+import com.rohit.blog.dto.*;
+import com.rohit.blog.service.BlogService;
+import com.rohit.blog.service.DashboardService;
+import com.rohit.blog.service.FeedbackService;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+
+    @Autowired
+    private BlogService blogService;
+
+    @Autowired
+    private FeedbackService feedbackService;
+    @Autowired
+    private DashboardService dashboardService;
+
+    @PostMapping("/blogs")
+    public ResponseEntity<BlogPostResponse> createBlogPost(@Valid @RequestBody BlogPostRequest request) {
+        try {
+            BlogPostResponse response = blogService.createBlogPost(request);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @PutMapping(value = "/blogs/{id}", consumes = {"multipart/form-data"})
+    public ResponseEntity<BlogPostResponse> updateBlogPost(
+            @PathVariable Long id,
+            @RequestPart("blogPost") @Valid BlogPostRequest request,
+            @RequestPart(value = "file", required = false) MultipartFile file) {
+        try {
+            BlogPostResponse response = blogService.updateBlogPost(id, request, file);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+
+    @DeleteMapping("/blogs/{id}")
+    public ResponseEntity<Void> deleteBlogPost(@PathVariable Long id) {
+        try {
+            blogService.deleteBlogPost(id);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    @GetMapping("/blogs")
+    public ResponseEntity<Page<BlogPostResponse>> getAllBlogPosts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        try {
+            Pageable pageable = PageRequest.of(page, size);
+            Page<BlogPostResponse> blogs = blogService.getAllBlogPosts(pageable);
+            return ResponseEntity.ok(blogs);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+
+    // Dashboard endpoint
+    @GetMapping("/dashboard/stats")
+    public ResponseEntity<DashboardStats> getDashboardStats() {
+        DashboardStats stats = dashboardService.getDashboardStats();
+        return ResponseEntity.ok(stats);
+    }
+    // Feedback management endpoints
+    @GetMapping("/feedback")
+    public ResponseEntity<Page<FeedbackResponse>> getAllFeedback(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<FeedbackResponse> feedback = feedbackService.getAllFeedback(pageable);
+        return ResponseEntity.ok(feedback);
+    }
+    @GetMapping("/feedback/unread")
+    public ResponseEntity<Page<FeedbackResponse>> getUnreadFeedback(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<FeedbackResponse> feedback =
+                feedbackService.getUnreadFeedback(pageable);
+        return ResponseEntity.ok(feedback);
+    }
+    @PutMapping("/feedback/{id}/read")
+    public ResponseEntity<FeedbackResponse> markFeedbackAsRead(@PathVariable Long
+                                                                       id) {
+        try {
+            FeedbackResponse response = feedbackService.markAsRead(id);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    @PostMapping("/feedback/{id}/respond")
+    public ResponseEntity<FeedbackResponse> respondToFeedback(@PathVariable Long id,
+                                                              @Valid @RequestBody AdminResponseRequest request) {
+        try {
+            FeedbackResponse response = feedbackService.respondToFeedback(id, request);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+    @DeleteMapping("/feedback/{id}")
+    public ResponseEntity<Void> deleteFeedback(@PathVariable Long id) {
+        try {
+            feedbackService.deleteFeedback(id);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+    }
+}
