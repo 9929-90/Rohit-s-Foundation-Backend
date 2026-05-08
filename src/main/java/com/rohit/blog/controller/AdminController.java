@@ -4,14 +4,18 @@ import com.rohit.blog.dto.*;
 import com.rohit.blog.service.BlogService;
 import com.rohit.blog.service.DashboardService;
 import com.rohit.blog.service.FeedbackService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -25,28 +29,39 @@ public class AdminController {
     @Autowired
     private DashboardService dashboardService;
 
-    @PostMapping("/blogs")
-    public ResponseEntity<BlogPostResponse> createBlogPost(@Valid @RequestBody BlogPostRequest request) {
+    @PostMapping(value = "/blogs", consumes = {"multipart/form-data"})
+    public ResponseEntity<?> createBlogPost(
+            @RequestPart("blogPost") @Valid BlogPostRequest request,
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            HttpServletRequest httpRequest) {
+
         try {
-            BlogPostResponse response = blogService.createBlogPost(request);
+            BlogPostResponse response = blogService.createBlogPost(request, file, httpRequest);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
         }
     }
 
     @PutMapping(value = "/blogs/{id}", consumes = {"multipart/form-data"})
-    public ResponseEntity<BlogPostResponse> updateBlogPost(
+    public ResponseEntity<?> updateBlogPost(
             @PathVariable Long id,
             @RequestPart("blogPost") @Valid BlogPostRequest request,
-            @RequestPart(value = "file", required = false) MultipartFile file) {
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            HttpServletRequest httpRequest) {
+
         try {
-            BlogPostResponse response = blogService.updateBlogPost(id, request, file);
+            BlogPostResponse response = blogService.updateBlogPost(id, request, file, httpRequest);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
         }
     }
+
 
 
     @DeleteMapping("/blogs/{id}")

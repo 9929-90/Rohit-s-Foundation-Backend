@@ -56,6 +56,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/blogs/*/like",
                                 "/api/blogs/*/dislike").permitAll()
+                        .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/subscribe/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/subscribe/verify").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/feedback").permitAll()
